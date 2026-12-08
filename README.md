@@ -178,7 +178,16 @@ Windows 对未打包的 Win32 应用提供两种 Toast 激活方式。插件使�
 com.deepseek.dsh
 ```
 
-因此 Windows 会把通知归到 `DeepSeek Harness` 名下（名字与图标来自 DSH 的开始菜单快捷方式），通知中心里的分组也属于 DSH。
+因此 Windows 会把通知归到 `DeepSeek Harness` 名下（名字来自下面的登记项，图标仍取自 DSH 的开始菜单快捷方式），通知中心里的分组也属于 DSH。
+
+这个身份由**插件自己保证**：每次启用时（`reconcileRuntime`）都会检查并补写登记项，已存在则跳过：
+
+```text
+HKCU\Software\Classes\AppUserModelId\com.deepseek.dsh
+    DisplayName    REG_SZ    DeepSeek Harness
+```
+
+为什么需要自己写：以前这个 AUMID 只来自开始菜单快捷方式的 `System.AppUserModel.ID`。快捷方式一旦被安装器或更新器**原地重写**成 Electron 的默认值（`electron.app.DeepSeek Harness`），AUMID 就不再对应任何已登记应用——Windows 的推送事件日志照样记录 `Toast ... is delivered to com.deepseek.dsh`，但界面什么都不画，通知中心也不收录。写入上面这个登记项后，外壳无需快捷方式也能解析该 AUMID。`GET /ui/health` 的 `aumidRegistered` 字段会报告检查结果。
 
 ### 关于「勿扰 / 专注助手」
 

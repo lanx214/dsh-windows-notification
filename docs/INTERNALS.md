@@ -69,8 +69,9 @@ Windows notification click
 
 ### Toast identity
 
-Every toast uses AUMID `com.deepseek.dsh`. Because that AUMID belongs to the DSH Start Menu entry, Windows
-shows the notification as "DeepSeek Harness" with its icon.
+Every toast uses AUMID `com.deepseek.dsh`, and the plugin makes sure that AUMID resolves on its own: `reconcileRuntime` calls `ensureAumidRegistration`, which checks `HKCU\Software\Classes\AppUserModelId\com.deepseek.dsh` and writes `DisplayName=DeepSeek Harness` when it is missing (idempotent). Windows shows the notification as "DeepSeek Harness".
+
+Relying on the Start Menu shortcut alone is not enough: if an installer or updater rewrites that shortcut in place (observed 2026-12-01 on the primary machine), the AUMID stops resolving, Windows logs `Toast ... is delivered to com.deepseek.dsh` and draws nothing — no banner, nothing in the notification centre. The registry entry removes that dependency; `/ui/health` reports `aumidRegistered`.
 
 Toast XML skeleton built by `index.js` (toast.ps1 only displays it):
 
