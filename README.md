@@ -96,7 +96,8 @@ DeepSeek Harness
          name: dsh-windows-notification
    ```
 
-5. **重启一次 DeepSeek Harness**，刷新页面后在 **设置 → 内置插件 → Windows 通知** 看到配置页
+5. **重启一次 DeepSeek Harness**，刷新页面后在 **设置 → Windows 通知**（DSH 0.3.x）或
+   **设置 → 内置插件 → Windows 通知**（DSH 0.2.x）看到配置页
    （旧版 OSS `dsh web` 运行时则是 **设置 → 插件 → 插件配置** 里的卡片）。
 
 ### 从 npm 安装
@@ -119,7 +120,7 @@ npm install dsh-windows-notification
 
 ## 设置
 
-桌面端：**设置 → 内置插件 → Windows 通知**；旧版 Web 运行时：**设置 → 插件 → 插件配置**。
+桌面端：**设置 → Windows 通知**（DSH 0.3.x）或 **设置 → 内置插件 → Windows 通知**（DSH 0.2.x）；旧版 Web 运行时：**设置 → 插件 → 插件配置**。
 字段即时写入 DSH 设置（桌面运行时会重新应用插件），以下为默认值：
 
 | 字段 | 默认 | 说明 |

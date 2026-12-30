@@ -452,6 +452,9 @@ different from the older OSS `dsh` 0.1.x runtime the plugin was first verified a
 - The browser settings UI has **no `settingsScope` service** anymore; it exposes `ctx.configForms`
   (`get(entryId)` → same snapshot/subscribe/set/unset/mutate surface as the old settings scope) and the
   Settings → 内置插件 section is a `settings.plugins.tab` list slot for feature-owned pages.
+  **DSH 0.3.x removed that tab slot**: feature pages now register into the `settings.section`
+  list slot (top-level Settings navigation entries). `client.js` therefore offers both desktop
+  shells and whichever slot the runtime declares mounts the shared page.
 - Old runtime (0.1.x, used by the OSS `dsh web` profiles) still uses `ctx.settings.register/installSection`
   namespaces + `ctx.settingsScope` + `settings.plugin.item`.
 
@@ -497,7 +500,8 @@ Dual mode, chosen at runtime (inject only the always-present core services, then
 
 1. Touch the profile patch (reload) → host re-applies with the Config schema; `settings.describe` will list
    `dsh-windows-notification`.
-2. Refresh the GUI → Settings → 内置插件 shows a "Windows 通知" tab; open it, screenshot, click demo.
+2. Refresh the GUI → Settings → 内置插件 shows a "Windows 通知" tab (0.2.x) or Settings navigation
+   shows a "Windows 通知" section (0.3.x, `settings.section`); open it, screenshot, click demo.
 3. Editing the profile patch row config (e.g. `demoPing`) triggers the demo toast on re-apply (state-file diff).
 
 ---

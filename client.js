@@ -1,7 +1,7 @@
 /**
  * dsh-windows-notification — browser half (client plugin bundle).
  *
- * Two settings shells, one control surface:
+ * Three settings shells, one control surface:
  *
  * - **Old OSS runtime (dsh 0.1.x)**: a keyed card in the `settings.plugin.item`
  *   slot under the key `windows-notification`, bound to the `settingsScope`
@@ -10,6 +10,11 @@
  *   slot inside Settings → 内置插件, shown while the Host serves the entry id
  *   `dsh-windows-notification`, bound to the `configForms` service
  *   (`ctx.configForms.get(entryId)`).
+ * - **Desktop runtime (0.3.x)**: a top-level settings section in the
+ *   `settings.section` list slot (Settings navigation), same `configForms`
+ *   binding. The 0.2.x tab slot no longer exists there, so both desktop
+ *   shells are offered and whichever slot the runtime declares mounts the
+ *   shared page; the other `inject` simply never fires.
  *
  * The factory injects only the always-present core services (`slots`,
  * `locale`); each settings mode is mounted from a child fiber via
@@ -37,6 +42,10 @@ window.__ModuleLoader__.load({
     const CARD_SLOT = 'settings.plugin.item';
     /** Desktop-runtime settings page slot (tabs inside Settings → 内置插件). */
     const PAGE_SLOT = 'settings.plugins.tab';
+    /** DSH 0.3 settings navigation slot (one top-level section per entry). */
+    const SECTION_SLOT = 'settings.section';
+    /** Section id the 0.3 settings navigation keys this page by. */
+    const SECTION_ID = 'dsh-windows-notification:settings';
     /** Loader entry id the desktop runtime keys per-plugin Config forms by. */
     const ENTRY_ID = 'dsh-windows-notification';
     /** Locale namespace owned by this bundle for the desktop settings page. */
@@ -1493,8 +1502,10 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Desktop runtime (0.2.x): settings page bound to `ctx.configForms`, shown
-     * only while the Host serves this plugin's loader entry id.
+     * Desktop runtime (0.2.x / 0.3.x): settings page bound to
+     * `ctx.configForms`, shown only while the Host serves this plugin's
+     * loader entry id. Registered into both desktop shells below; the slot
+     * the running runtime actually declares is the one that mounts.
      * @param {object} ctx - context carrying the configForms service.
      */
     function mountDesktopPage(ctx) {
@@ -1527,15 +1538,47 @@ window.__ModuleLoader__.load({
           inject: function () { return { scope: scopeOf(), t: t }; },
         }, WindowsNotificationPage);
       };
+      const registerSection = function () {
+        return ctx.slots.register({
+          name: SECTION_SLOT,
+          id: SECTION_ID,
+          order: 50,
+          label: function () { return t('title'); },
+          registrant: PLUGIN_ID,
+          inject: function () { return { scope: scopeOf(), t: t }; },
+        }, WindowsNotificationPage);
+      };
+      // `slots.inject` waits for the slot declaration, so offering both
+      // desktop shells is safe: on 0.2.x only the tab slot is ever declared,
+      // on 0.3.x only the section slot is. Returns a combined disposer for
+      // whichever injections the runtime accepted.
+      const registerDesktopPage = function () {
+        const disposers = [];
+        const offer = function (slot, register) {
+          try {
+            const dispose = ctx.slots.inject(slot, register);
+            if (typeof dispose === 'function') disposers.push(dispose);
+          } catch (error) {
+            logFailure('settings shell registration failed: ' + slot, error);
+          }
+        };
+        offer(PAGE_SLOT, registerPage);
+        offer(SECTION_SLOT, registerSection);
+        return function () {
+          for (let index = 0; index < disposers.length; index += 1) {
+            try { disposers[index](); } catch (error) { logFailure('settings shell teardown failed', error); }
+          }
+        };
+      };
       try {
         if (typeof ctx.effect === 'function' && configForms && typeof configForms.whileServed === 'function') {
           ctx.effect(function () {
             return configForms.whileServed([ENTRY_ID], function () {
-              return ctx.slots.inject(PAGE_SLOT, registerPage);
+              return registerDesktopPage();
             });
           }, PLUGIN_ID + ': settings page');
         } else if (ctx && ctx.slots && typeof ctx.slots.inject === 'function') {
-          ctx.slots.inject(PAGE_SLOT, registerPage);
+          registerDesktopPage();
         }
       } catch (error) {
         logFailure('settings page registration failed', error);
