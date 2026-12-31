@@ -646,9 +646,20 @@ function buildToastXml({ header, title, body, actions, sound, input }) {
   if (title) parts.push(`<text>${escapeXml(title)}</text>`)
   if (body) parts.push(`<text>${escapeXml(body)}</text>`)
   parts.push('</binding></visual>')
-  if (sound === 'silent') parts.push('<audio silent="true"/>')
-  else parts.push('<audio src="ms-winsoundevent:Notification.Default" loop="false"/>')
-  if (input || (Array.isArray(actions) && actions.length > 0)) {
+  // NOTE: no <audio> element is emitted on toasts that carry actions/input.
+  // Smooth U 0.7.1's toast parser only accepts <actions> immediately after
+  // </visual>; the schema-standard <audio> element between them made it
+  // drop every action button (capsule showed text only, and clicking the
+  // capsule dismissed the Windows banner). Trade-off: the `sound` setting
+  // has no effect on action toasts (Windows plays its default sound, even
+  // for `silent`). Restore the <audio> element once Smooth U's parser
+  // skips <audio>; recorded in Dida365 "升级插件前后检查本地补丁".
+  const hasActions = Boolean(input) || (Array.isArray(actions) && actions.length > 0)
+  if (!hasActions) {
+    if (sound === 'silent') parts.push('<audio silent="true"/>')
+    else parts.push('<audio src="ms-winsoundevent:Notification.Default" loop="false"/>')
+  }
+  if (hasActions) {
     parts.push('<actions>')
     if (input) {
       parts.push(
